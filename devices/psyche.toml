@@ -1,0 +1,49 @@
+# Xiaomi 12X 2112123AC, the tested configuration is for the bring-up image.
+# This model has boot and vendor_boot v3 and no separate recovery or init_boot.
+# Do not use "skyward-pack recovery" or the dedicated recovery install path.
+[device]
+codename = "psyche"
+brand = "Xiaomi"
+model = "Xiaomi 12X"
+ab = true
+soc = { hans = "骁龙 870", hant = "Snapdragon 870", en = "Snapdragon 870" }
+os_version_prop = "ro.mi.os.version.incremental"
+
+[display]
+width = 1080
+height = 2400
+density = 440
+diagonal = 6.28
+corner_radius = 111
+
+# ST FTS SPI is loaded in the early 6.18 ramdisk. Use reported ABS limits.
+[modules]
+sources = ["vendor"]
+load = []
+
+[touch]
+writes = []
+
+# The board fstab mounts its own current-slot firmware read-only.
+[firmware]
+partition = "modem"
+
+# ENG17, Linux 6.18.32. Follow vendor's modules.load.618_early on demand.
+# Use the current slot's read-only modem mount. Vendor firmware symlinks
+# normally point to /vendor/firmware_mnt, which can differ in recovery.
+[wlan]
+modules = ["pwrseq-qcom-wcn", "pci-pwrctrl-pwrseq", "michael_mic", "ath", "ath11k_pci", "wlan"]
+firmware = [
+    { name = "ath11k/QCA6390/hw2.0/amss.bin", path = "/firmware/image/qca6390/amss20.bin" },
+    { name = "ath11k/QCA6390/hw2.0/m3.bin", path = "/firmware/image/qca6390/m3.bin" },
+    { name = "ath11k/QCA6390/hw2.0/board.bin", path = "/firmware/image/qca6390/bd_l3a.elf" },
+    { name = "ath11k/QCA6390/hw2.0/regdb.bin", path = "/firmware/image/qca6390/regdb.bin" },
+]
+interface = "wlan0"
+supplicant = "/vendor/bin/hw/wpa_supplicant"
+libraries = ["/system/lib64", "/vendor/lib64"]
+service = "android.hardware.wifi.supplicant.ISupplicant/default"
+probe = "http://connect.rom.miui.com/generate_204"
+
+[partitions]
+mounted = []
