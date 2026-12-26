@@ -1,6 +1,6 @@
 # Skyward Recovery · Xiaomi 12X
 
-[简体中文](#zh) · [English](#en) · [构建 / Build](#build) · [验证 / Verification](docs/VERIFICATION.md) · [AGPL-3.0-or-later](LICENSE)
+[简体中文](#zh) · [English](#en) · [本次更新](#eng52-zh) · [Changes](#eng52-en) · [构建 / Build](#build) · [验证 / Verification](docs/VERIFICATION.md) · [AGPL-3.0-or-later](LICENSE)
 
 **psyche** · Snapdragon 870 · Linux 6.18.32 · Android 17 · Boot v3
 
@@ -13,7 +13,26 @@
 > [!IMPORTANT]
 > 本仓库发布源码和离线构建工具。可以直接编译 Recovery 主程序与兼容服务。仓库不提供卡刷包、线刷包或签名镜像。**不要把 GitHub 的 Download ZIP 当作刷机包。**
 
-### 实机验证范围
+<a id="eng52-zh"></a>
+
+### 2026-12-26 更新 · ENG52 FULL
+
+本次公开的是 **ENG52 FULL 卡刷安装器**及其离线工具。普通版和 FULL 版使用相同的 Skyward 0.6.1。与此前发布的 WLAN 版逐字节比对后，确认 Recovery 主程序、Keymaster 兼容服务和设备配置均未改变。下面的音量键菜单由 FULL 包提供，只在安装该包时出现。
+
+| 变更 | 行为 |
+| --- | --- |
+| [ARM64 安装器](tools/eng52-full/install.c) | 先校验全部源镜像，再按[固定顺序](tools/eng52-full/parts.h)写入 17 个 A 槽底层固件、5 个 A 槽启动镜像，最后写入共享的 `super`。每项都同步并回读。 |
+| 写入前检查 | 检查国行机型、解锁状态、当前 A 槽、电量、快照和分区占用。现有 `xbl`、`xbl_config`、`abl`、`tz`、`keymaster` 须与已验证的固件基线一致。 |
+| 数据选择 | 按音量加保留数据，按音量减清除全部用户数据。松开后等待第二次提示，再按同方向键确认。反向确认或单次等待超过 90 秒即取消。 |
+| 清除时机 | 只有选择清除并且 23 项回读全部成功后，才会在空闲的 `misc` 引导消息区登记 `--wipe_data`。下次启动由 Skyward 恢复出厂设置，内部存储也会清空。 |
+| 离线工具 | [重新打包](tools/repack.py)增加独立的 `eng52` 配置。[安装器工具](tools/eng52-full/installer.py)可单独编译或核验原始 FULL ZIP64。 |
+
+> [!WARNING]
+> 选择「保留」仍会重写引导固件。错误底包或写入中断可能导致设备无法进入 Fastboot。B 槽固件保持原样，但两槽共享 `super`，不能依赖切槽恢复。请先独立备份。
+>
+> 本次完成了离线整包校验和隔离 ARM64 虚拟机测试。没有在真机执行 FULL 整包刷写或清除。下方实机结果来自早期适配。详见[本次验证记录](docs/VERIFICATION.md#eng52)。
+
+### 早期实机验证范围 · ENG17
 
 测试设备为国行 **Xiaomi 12X 2112123AC**，代号 `psyche`，已解锁 Bootloader。测试系统为本项目的 **ENG17** 工程版 HyperOS 4（`OS4.0.6.0.XLDCNXM`，Android 17），配套 [hanliu660-gif 的 6.18.32 内核](https://github.com/hanliu660-gif/android_kernel_xiaomi_psyche/tree/cf192bbd054c0c05580c0e91381025edbe2c9e98)。ENG17 是本地工程版本号。原厂 4.19 内核、其他 12X ROM、小米 12 与 12 Pro 均不在此次验证范围内。
 
@@ -65,7 +84,26 @@ This is an unofficial Xiaomi 12X port of [Skyward 0.6.1 by Kirk Lin](https://git
 > [!IMPORTANT]
 > This repository ships source and offline build tools. You can build both executables without a ROM image. **GitHub’s source ZIP is not flashable.** No signed images, firmware or signing keys are included.
 
-### Tested environment and results
+<a id="eng52-en"></a>
+
+### 2026-12-26 update · ENG52 FULL
+
+This update publishes the **recovery installer for ENG52 FULL** and its offline tools. The standard and FULL packages use the same Skyward 0.6.1 build. The recovery executable, Keymaster adapter and device profile match the earlier Wi-Fi build byte for byte. The volume-key prompt belongs to this specific ZIP and appears only during its installation.
+
+| Change | Behavior |
+| --- | --- |
+| [ARM64 installer](tools/eng52-full/install.c) | Checks every source image before writing. The [fixed layout](tools/eng52-full/parts.h) covers 17 slot A firmware images, five slot A boot images and finally the shared `super` partition. Each write is synced and read back. |
+| Preflight | Checks the Chinese variant, unlock state, active slot A, battery, snapshots and partition use. Installed `xbl`, `xbl_config`, `abl`, `tz` and `keymaster` must match the tested firmware baseline. |
+| Data choice | Volume Up keeps user data. Volume Down erases it. Release the key, wait for the next prompt and press the same key again. The opposite key at confirmation or a 90-second timeout cancels installation. |
+| Factory reset | Only after explicit erase confirmation and 23 successful readbacks does the installer queue `--wipe_data` in an idle bootloader message area on `misc`. Skyward performs the reset on the next boot. This includes internal storage. |
+| Offline tools | The [repacker](tools/repack.py) adds an explicit `eng52` profile. The [installer tool](tools/eng52-full/installer.py) builds the standalone executable or verifies the original FULL ZIP64 archive. |
+
+> [!WARNING]
+> KEEP still rewrites boot firmware. A mismatched base or an interrupted write can leave Fastboot inaccessible. Slot B firmware is untouched, but both slots share `super`. Back up independently before installation.
+>
+> This round covered offline package checks and isolated ARM64 tests. A full flash and factory reset on hardware remain untested. The handset results below come from the earlier port. See the [ENG52 verification notes](docs/VERIFICATION.md#eng52).
+
+### Earlier hardware tests · ENG17
 
 We tested one unlocked **Xiaomi 12X 2112123AC** (China, `psyche`) running **ENG17**, our internal HyperOS 4 port (`OS4.0.6.0.XLDCNXM`, Android 17), with [hanliu660-gif’s Linux 6.18.32 port](https://github.com/hanliu660-gif/android_kernel_xiaomi_psyche/tree/cf192bbd054c0c05580c0e91381025edbe2c9e98). The stock 4.19 kernel, other 12X ROMs, Xiaomi 12 and 12 Pro are outside the tested scope.
 
@@ -134,20 +172,38 @@ Replace the example path with the NDK root, or set `ANDROID_NDK_HOME` and omit `
 | `system/bin/psyche-km-compat` | Keymaster 兼容进程 · dynamic compatibility service | `0755` |
 | `skyward/device.toml` | 12X 配置 · device profile | `0644` |
 
-### 可选的 ENG17 离线打包 · Optional ENG17 repack
+<a id="installer"></a>
 
-需自行提供原版 ENG17 的 `vendor_boot.img`。脚本只接受[已记录的底包哈希](docs/VERIFICATION.md)，不连接手机。若使用其他底包，请在对应 ROM 的构建流程内集成上述三个文件，并核实 init、驱动、运行库、字体和安全策略。
+### ENG52 FULL 卡刷安装器 · Recovery installer
 
-Supply your own original ENG17 `vendor_boot.img`. The script checks the [recorded base hash](docs/VERIFICATION.md) and never connects to a phone. For another ROM, integrate the three files in its own build system and review init, drivers, libraries, fonts and security policy.
+以下命令独立于 Rust 构建。编译只需 Python 3.10+ 和 Android NDK r29。校验只需 Python 和自行提供的原始 FULL ZIP。两个命令均在电脑上离线运行，不连接手机。
+
+These commands run offline on the host, independently of the Rust build. Compilation needs Python 3.10+ and Android NDK r29. Verification needs only Python and your own original FULL ZIP. Neither command connects to a device.
 
 ```sh
-python tools/repack.py /path/to/ENG17/vendor_boot.img
+python tools/eng52-full/installer.py build --ndk "/path/to/android-ndk-r29"
+python tools/eng52-full/installer.py verify "/path/to/ENG52_FULL_CN_A.zip"
 ```
 
+输出为 `out/eng52-full/update-binary`，只适用于本次 FULL 包的 23 项固定布局。[分区清单](tools/eng52-full/parts.h)中的字节偏移、长度和摘要与原包绑定。重新压缩、调整文件顺序或替换镜像都会使原包校验失效。源码仓库不含 ROM 载荷、固件、线刷工具或签名材料。
+
+The output is `out/eng52-full/update-binary`. Its [partition table](tools/eng52-full/parts.h) pins 23 byte ranges, lengths and hashes for the original archive. Recompression, reordering or replacing images invalidates package verification. Obtain ROM payloads, firmware, Fastboot tooling and signing material separately.
+
+### 可选的离线打包 · Optional vendor ramdisk repack
+
+先运行 `tools/build.py`，再从下表选用与输入镜像匹配的命令。两个配置都只接受[已记录的 SHA-256](docs/VERIFICATION.md#eng52) 和 96 MiB 的 Boot v3 布局，并拒绝覆盖已有输出。
+
+Run `tools/build.py` first. Choose the command matching your locally supplied image. Both profiles require a [known SHA-256](docs/VERIFICATION.md#eng52) and a 96 MiB v3 image. Existing outputs are never overwritten.
+
+| 输入 · Input | 命令 · Command | 输出 · Output |
+| --- | --- | --- |
+| 原始 ENG17 · Original ENG17 | `python tools/repack.py /path/to/ENG17/vendor_boot.img` | `out/vendor_boot.unsigned.img` |
+| ENG52 / ENG52 FULL | `python tools/repack.py --profile eng52 /path/to/ENG52/vendor_boot.img` | `out/eng52/vendor_boot.unsigned.img` |
+
 > [!WARNING]
-> `out/vendor_boot.unsigned.img` 是未签名中间产物，禁止直接刷入。ROM 维护者需要使用自己的签名流程重建 AVB 哈希页脚和对应的 `vbmeta`，先验证整条启动链并准备原始镜像回退。请勿回锁。
+> 两种配置的输出都是未签名中间产物，禁止直接刷入。ROM 维护者需要使用自己的签名流程重建 AVB 哈希页脚和对应的 `vbmeta`，先验证整条启动链并准备原始镜像回退。请勿回锁。
 >
-> Do not flash `out/vendor_boot.unsigned.img`. The ROM maintainer must regenerate the AVB hash footer and matching `vbmeta` with their signing process. Verify the chain and keep a working rollback pair before installation. Keep the bootloader unlocked.
+> Do not flash either unsigned output. The ROM maintainer must regenerate the AVB hash footer and matching `vbmeta` with their signing process. Verify the chain and keep a working rollback pair before installation. Keep the bootloader unlocked.
 
 ## 署名与许可 · Credits and licensing
 
@@ -158,6 +214,6 @@ python tools/repack.py /path/to/ENG17/vendor_boot.img
 | 机型适配与实机验证 · Device port and hardware testing | Selenopolis Nephele |
 | AI 辅助开发 · AI-assisted development | Codex Astra |
 
-本项目于 **2026-12-20** 整理发布，修改自 Skyward 0.6.1，沿用 [AGPL-3.0-or-later](LICENSE)。内核单独遵循 GPL-2.0-only 与各文件声明。字体和第三方组件详见 [NOTICE](NOTICE.md)。项目不提供担保。
+本项目于 **2026-12-20** 首次发布，**2026-12-26** 更新安装器源码及工具，修改自 Skyward 0.6.1，沿用 [AGPL-3.0-or-later](LICENSE)。内核单独遵循 GPL-2.0-only 与各文件声明。字体和第三方组件详见 [NOTICE](NOTICE.md)。项目不提供担保。
 
-This community port modifies Skyward 0.6.1 and is distributed under [AGPL-3.0-or-later](LICENSE), without warranty. Modification notice dated **2026-12-20**. The separate Linux kernel follows GPL-2.0-only and its file-level notices. See [NOTICE](NOTICE.md) for attribution, dependencies and fonts.
+This community port modifies Skyward 0.6.1 and is distributed under [AGPL-3.0-or-later](LICENSE), without warranty. First published **2026-12-20**. Installer sources and tools updated **2026-12-26**. The separate Linux kernel follows GPL-2.0-only and its file-level notices. See [NOTICE](NOTICE.md) for attribution, dependencies and fonts.

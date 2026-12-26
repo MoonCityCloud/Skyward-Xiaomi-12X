@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Build the two Android ARM64 executables and an overlay for an ENG17 ramdisk."""
+"""Build the two Android ARM64 executables and the Xiaomi 12X vendor ramdisk overlay."""
 import argparse
 import hashlib
 import os

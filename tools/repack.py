@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Replace three files in the original ENG17 vendor ramdisk. Offline, unsigned output only."""
+"""Replace three files in a known Xiaomi 12X vendor ramdisk. Offline, unsigned output only."""
 import argparse
 import gzip
 import hashlib
@@ -8,7 +8,10 @@ from pathlib import Path
 import struct
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE_SHA256 = "1bae31cbaa4043cc0eedc7733b3676d2070bbb98891eb6ab40597ca8e9c9d956"
+BASES = {
+    "eng17": "1bae31cbaa4043cc0eedc7733b3676d2070bbb98891eb6ab40597ca8e9c9d956",
+    "eng52": "9fc1ba4fedbd14b6e210b697836e8e32eb841f25c87b71b19ed9ccff3804c276",
+}
 MODES = {
     "system/bin/recovery": 0o100755,
     "system/bin/psyche-km-compat": 0o100755,
@@ -71,12 +74,14 @@ def replace_files(raw, overlay):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("base", type=Path, help="original, locally supplied ENG17 vendor_boot.img")
+    parser.add_argument("base", type=Path, help="locally supplied vendor_boot.img")
+    parser.add_argument("--profile", choices=BASES, default="eng17",
+                        help="exact base image to accept (default: eng17)")
     args = parser.parse_args()
     if args.base.stat().st_size != PARTITION:
-        parser.error("expected the 96 MiB ENG17 vendor_boot partition")
+        parser.error("expected a 96 MiB vendor_boot partition")
     raw = args.base.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != BASE_SHA256:
+    if hashlib.sha256(raw).hexdigest() != BASES[args.profile]:
         parser.error("unknown base image, refusing to repack")
     if raw[:8] != b"VNDRBOOT" or struct.unpack_from("<II", raw, 8) != (3, PAGE):
         parser.error("expected vendor boot v3")
@@ -97,12 +102,16 @@ def main():
     result.extend(bytes(-len(result) % PAGE))
     if len(result) >= PARTITION - 65536:
         parser.error("insufficient space for AVB metadata")
-    target = ROOT / "out/vendor_boot.unsigned.img"
+    directory = ROOT / "out"
+    if args.profile == "eng52":
+        directory = directory / "eng52"
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / "vendor_boot.unsigned.img"
     if target.exists():
         parser.error(f"move the previous output before rerunning: {target}")
     with target.open("xb") as stream:
         stream.write(result)
-    print(hashlib.sha256(result).hexdigest(), target.name)
+    print(hashlib.sha256(result).hexdigest(), target.relative_to(ROOT))
     print("Unsigned intermediate only. Do not flash. The ROM build must regenerate AVB metadata.")
 
 

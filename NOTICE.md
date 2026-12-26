@@ -1,10 +1,16 @@
 # 来源与修改声明 · Source and modification notice
 
-**2026-12-20 · Xiaomi 12X (psyche) · Skyward 0.6.1**
+**2026-12-20 / 2026-12-26 · Xiaomi 12X (psyche) · Skyward 0.6.1**
 
 本仓库由 Selenopolis Nephele 维护，Codex Astra 辅助开发。基于 [Kirk Lin 的原始版本](https://github.com/kirklin/skyward/tree/99785c206255ca791ecbda7babbb6be8f42b0d2b) 修改，保留 © 2026 Kirk Lin、原许可及无担保声明。此为社区机型适配，未获上游或小米官方认证。
 
 Maintained by Selenopolis Nephele with development assistance from Codex Astra. This community port modifies [kirklin/skyward at 99785c206255ca791ecbda7babbb6be8f42b0d2b](https://github.com/kirklin/skyward/tree/99785c206255ca791ecbda7babbb6be8f42b0d2b). Skyward copyright © 2026 Kirk Lin. This project is independent of the upstream maintainers and Xiaomi.
+
+## ENG52 FULL · 2026-12-26
+
+[卡刷安装器及离线工具](tools/eng52-full/)沿用本仓库的 AGPL-3.0-or-later。安装器由 ROM 的 ZIP 携带，与 Skyward 的 Rust 主程序分开构建。`parts.h` 只记录该版本的目标名、偏移、长度和 SHA-256。此次同时更新了 [vendor ramdisk 打包工具](tools/repack.py)。
+
+The [recovery installer and offline tools](tools/eng52-full/) use this repository’s AGPL-3.0-or-later license. The ROM ZIP carries the installer, which builds separately from the Skyward Rust binary. `parts.h` contains only target names, byte offsets, lengths and SHA-256 values for this release. This revision also updates the [vendor ramdisk repacker](tools/repack.py).
 
 ## 许可范围 · License scope
 
